@@ -155,32 +155,35 @@ body{background:#fff;padding:0;min-height:100vh;min-height:100dvh;-webkit-text-s
     const cost=Math.round(Math.max(Number(document.getElementById('costPrice').value)||0,0)*100)/100;
     if(!cost)return '';
     const deposit=withVznos?Math.round(Math.min(cost,Math.max(Number(document.getElementById('vznos').value)||0,0))*100)/100:standardVznos(cost);
-    const pct=n=>Number(n.toFixed(2)).toLocaleString('ru-RU')+'%';
-    const lines=['DARUL FINANCE — Все варианты рассрочки','Стоимость товара: '+money(cost)];
+    const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+    const lines=['*DARUL FINANCE*','Рассрочка по нормам Ислама','','Стоимость товара: '+money(cost)];
     for(const [mode,vznos] of [["СО ВЗНОСОМ",deposit],["БЕЗ ВЗНОСА",0]]){
       const share=vznos/cost;
-      lines.push('',mode+' — '+money(vznos)+' ('+pct(share*100)+')');
+      const rows=[['Срок','Платёж/мес.','Итого']];
       for(let months=3;months<=12;months++){
         const tariff=rates[months];
         const rate=share<=0.25?tariff.noV-(tariff.noV-tariff.withV)*share/0.25:tariff.withV*(1-share)/0.75;
         const monthly=round100(Math.max(cost*(1+rate/100)-vznos,0)/months);
-        const last=monthly;
         const total=Math.round((vznos+monthly*months)*100)/100;
-        lines.push('',months+' мес. — '+money(monthly)+'/мес.', 'Наценка: '+pct((total-cost)/cost*100)+' | Переплата: '+money(Math.round((total-cost)*100)/100),'Итого: '+money(total));
-        if(last!==monthly)lines.push('Последний платёж: '+money(last));
+        rows.push([months+' мес.',fmt(monthly),fmt(total)]);
       }
+      const widths=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));
+      lines.push('', '*'+mode+'*'+(mode==='СО ВЗНОСОМ'?' — '+money(vznos):''), '```'+rows.map(r=>r[0].padEnd(widths[0])+'  '+r[1].padStart(widths[1])+'  '+r[2].padStart(widths[2])).join('\n')+'```');
     }
+    lines.push('', 'Все суммы указаны в рублях.','Выберите удобный для вас срок рассрочки.');
     return lines.join('\n');
   }
-  async function copyResult(){
-    const text=getAllResultsText();
+  function openWhatsApp(text){
     if(!text){alert('Введите стоимость товара.');return;}
-    try{await navigator.clipboard.writeText(text);alert('Все 20 вариантов скопированы.');}
-    catch(e){const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();area.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand('copy');}catch(e){}area.remove();if(ok)alert('Все 20 вариантов скопированы.');else window.prompt('Скопируйте расчёт вручную:',text);}
+    window.location.href='https://wa.me/?text='+encodeURIComponent(text);
+  }
+  function copyResult(){
+    openWhatsApp(getAllResultsText());
   }
   function shareResult(){
-    const text=getResultText();
-    window.location.href='https://wa.me/?text='+encodeURIComponent(text);
+    calculate();
+    const cost=Number(document.getElementById('costPrice').value)||0;
+    openWhatsApp(cost>0?getResultText():'');
   }
   calculate();
 </script>
