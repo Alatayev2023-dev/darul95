@@ -178,7 +178,36 @@ body{background:#fff;padding:0;min-height:100vh;min-height:100dvh;-webkit-text-s
     window.location.href='https://wa.me/?text='+encodeURIComponent(text);
   }
   function copyResult(){
-    openWhatsApp(getAllResultsText());
+    const report=getAllResultsText();
+    if(!report){alert('Введите стоимость товара.');return;}
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1120;
+    const ctx=canvas.getContext('2d');
+    const draw=(text,x,y,size,color='#14243d',bold=false,align='left')=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(text,x,y);};
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1120);
+    ctx.fillStyle='#17458b';ctx.fillRect(0,0,1080,12);ctx.fillStyle='#d62e3d';ctx.fillRect(800,0,280,12);
+    draw('DARUL FINANCE',540,85,58,'#17458b',true,'center');
+    draw('Рассрочка по нормам Ислама',540,130,29,'#53647b',false,'center');
+    const lines=report.split('\n');draw(lines.find(l=>l.startsWith('Стоимость товара:')),40,195,36,'#14243d',true);
+    const blocks=report.split('```');
+    const headings=lines.filter(l=>l.startsWith('*СО ВЗНОСОМ')||l.startsWith('*БЕЗ ВЗНОСА'));
+    for(let j=0;j<2;j++){
+      const x=40+j*510,w=490;
+      ctx.fillStyle=j===0?'#17458b':'#b72c3a';ctx.fillRect(x,235,w,80);
+      draw(j===0?'СО ВЗНОСОМ':'БЕЗ ВЗНОСА',x+18,267,28,'#ffffff',true);
+      draw(j===0?headings[j].split(' — ')[1]:'0 ₽',x+18,299,25,'#ffffff');
+      const rows=blocks[1+j*2].split('\n').slice(1);
+      draw('Мес.',x+15,355,25,'#53647b',true);draw('Платёж/мес.',x+275,355,25,'#53647b',true,'right');draw('Итого',x+w-15,355,25,'#53647b',true,'right');
+      rows.forEach((row,i)=>{const y=370+i*65;const parts=row.trim().split(/\s{2,}/);ctx.fillStyle=i%2?'#ffffff':'#edf2f8';ctx.fillRect(x,y,w,65);draw(parts[0].replace(' мес.',''),x+18,y+42,30);draw(parts[1],x+275,y+42,30,'#14243d',true,'right');draw(parts[2],x+w-15,y+42,30,'#14243d',false,'right');});
+    }
+    draw('Все суммы указаны в рублях.',540,1070,27,'#53647b',false,'center');
+    canvas.toBlob(async blob=>{
+      if(!blob){alert('Не удалось создать изображение.');return;}
+      const file=new File([blob],'DARUL_FINANCE.png',{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}
+      }
+      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);alert('Картинка сохранена. Прикрепите её в WhatsApp.');
+    },'image/png');
   }
   function shareResult(){
     calculate();
