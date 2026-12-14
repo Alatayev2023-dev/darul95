@@ -178,28 +178,33 @@ body{background:#fff;padding:0;min-height:100vh;min-height:100dvh;-webkit-text-s
     window.location.href='https://wa.me/?text='+encodeURIComponent(text);
   }
   function copyResult(){
-    const report=getAllResultsText();
-    if(!report){alert('Введите стоимость товара.');return;}
-    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1120;
+    const cost=Math.round(Math.max(Number(document.getElementById('costPrice').value)||0,0)*100)/100;
+    if(!cost){alert('Введите стоимость товара.');return;}
+    const deposit=withVznos?Math.round(Math.min(cost,Math.max(Number(document.getElementById('vznos').value)||0,0))*100)/100:0;
+    const color=withVznos?'#163b78':'#187347';
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1060;
     const ctx=canvas.getContext('2d');
-    const draw=(text,x,y,size,color='#14243d',bold=false,align='left')=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(text,x,y);};
-    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1120);
-    ctx.fillStyle='#17458b';ctx.fillRect(0,0,1080,12);ctx.fillStyle='#d62e3d';ctx.fillRect(800,0,280,12);
-    draw('DARUL FINANCE',540,85,58,'#17458b',true,'center');
-    draw('Рассрочка по нормам Ислама',540,130,29,'#53647b',false,'center');
-    const lines=report.split('\n');draw(lines.find(l=>l.startsWith('Стоимость товара:')),40,195,36,'#14243d',true);
-    const blocks=report.split('```');
-    const headings=lines.filter(l=>l.startsWith('*СО ВЗНОСОМ')||l.startsWith('*БЕЗ ВЗНОСА'));
-    for(let j=0;j<2;j++){
-      const x=40+j*510,w=490;
-      ctx.fillStyle=j===0?'#17458b':'#b72c3a';ctx.fillRect(x,235,w,80);
-      draw(j===0?'СО ВЗНОСОМ':'БЕЗ ВЗНОСА',x+18,267,28,'#ffffff',true);
-      draw(j===0?headings[j].split(' — ')[1]:'0 ₽',x+18,299,25,'#ffffff');
-      const rows=blocks[1+j*2].split('\n').slice(1);
-      draw('Мес.',x+15,355,25,'#53647b',true);draw('Платёж/мес.',x+275,355,25,'#53647b',true,'right');draw('Итого',x+w-15,355,25,'#53647b',true,'right');
-      rows.forEach((row,i)=>{const y=370+i*65;const parts=row.trim().split(/\s{2,}/);ctx.fillStyle=i%2?'#ffffff':'#edf2f8';ctx.fillRect(x,y,w,65);draw(parts[0].replace(' мес.',''),x+18,y+42,30);draw(parts[1],x+275,y+42,30,'#14243d',true,'right');draw(parts[2],x+w-15,y+42,30,'#14243d',false,'right');});
+    const draw=(text,x,y,size,color='#14243d',bold=false,align='left',maxWidth=1000)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(text,x,y,maxWidth);};
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,1080,1060);
+    ctx.fillStyle=color;ctx.fillRect(0,0,1080,12);
+    draw('DARUL FINANCE',540,80,56,'#163b78',true,'center');
+    draw('Рассрочка по нормам Ислама',540,125,32,'#53647b',false,'center');
+    draw('Стоимость товара: '+money(cost),540,190,40,'#14243d',true,'center');
+    ctx.fillStyle=color;ctx.fillRect(40,220,1000,90);
+    draw(withVznos?'СО ВЗНОСОМ':'БЕЗ ВЗНОСА',65,257,32,'#fff',true);
+    draw('Первоначальный взнос: '+money(deposit),65,291,28,'#fff');
+    draw('Срок',65,354,30,color,true);draw('В месяц',620,354,30,color,true,'right');draw('Итого',1015,354,30,color,true,'right');
+    const share=deposit/cost;
+    for(let months=3;months<=12;months++){
+      const tariff=rates[months];
+      const rate=share<=0.25?tariff.noV-(tariff.noV-tariff.withV)*share/0.25:tariff.withV*(1-share)/0.75;
+      const monthly=round100(Math.max(cost*(1+rate/100)-deposit,0)/months);
+      const total=Math.round((deposit+monthly*months)*100)/100;
+      const y=370+(months-3)*60;
+      ctx.fillStyle=months%2?(withVznos?'#edf2f8':'#edf6f0'):'#fff';ctx.fillRect(40,y,1000,60);
+      draw(months+' мес.',65,y+40,34,'#14243d');draw(money(monthly),620,y+40,36,color,true,'right',350);draw(money(total),1015,y+40,36,color,true,'right',370);
     }
-    draw('Все суммы указаны в рублях.',540,1070,27,'#53647b',false,'center');
+    draw('Выберите удобный срок рассрочки',540,1020,30,'#53647b',false,'center');
     canvas.toBlob(async blob=>{
       if(!blob){alert('Не удалось создать изображение.');return;}
       const file=new File([blob],'DARUL_FINANCE.png',{type:'image/png'});
