@@ -141,13 +141,13 @@ body{background:#fff;padding:0;min-height:100vh;min-height:100dvh;-webkit-text-s
     document.getElementById('depositShare').textContent='Фактический взнос: '+(share*100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
   }
   function getResultText(){
-    let text='DARUL FINANCE — Расчёт рассрочки\n\n';
+    let text='DARUL FINANCE\n\n';
     text+='📦 Себестоимость: '+lastCalcData.costStr+'\n';
     if(withVznos)text+='💱 Первоначальный взнос: '+lastCalcData.vznosStr+'\n';
     text+='⏳ Срок: '+lastCalcData.monthsStr+'\n';
     text+='💳 Ежемесячный платёж: '+lastCalcData.monthlyStr+'\n\n';
     if(lastCalcData.lastStr!==lastCalcData.monthlyStr)text+='Последний платёж: '+lastCalcData.lastStr+'\n';
-    text+='📈 Переплата: '+lastCalcData.overpayStr+' ('+lastCalcData.percent+'%)\n';
+    text+='📈 Переплата: '+lastCalcData.overpayStr+'\n';
     text+='✅ Итоговая стоимость: '+lastCalcData.totalStr;
     return text;
   }
