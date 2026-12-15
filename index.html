@@ -83,8 +83,8 @@ body{background:#fff;padding:0;min-height:100vh;min-height:100dvh;-webkit-text-s
   // Ставки из предоставленной таблицы Darul Finance.
   const rates = {
     3:{withV:9,noV:12}, 4:{withV:12,noV:16}, 5:{withV:15,noV:20},
-    6:{withV:18,noV:22}, 7:{withV:20,noV:23.5}, 8:{withV:22,noV:26.5},
-    9:{withV:24,noV:30}, 10:{withV:27,noV:33.5}, 11:{withV:29,noV:37}, 12:{withV:33,noV:40}
+    6:{withV:18,noV:24}, 7:{withV:21,noV:28}, 8:{withV:24,noV:32},
+    9:{withV:27,noV:36}, 10:{withV:30,noV:40}, 11:{withV:33,noV:44}, 12:{withV:35,noV:45}
   };
   const money = n => n.toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ₽';
   function round100(val){const remainder=val%100;return remainder>=50?val+(100-remainder):val-remainder;}
