@@ -85,16 +85,9 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
   let lastCalcData = {};
   // Ставки из предоставленной таблицы Darul Finance.
   const mainRates = {
-    3:{withV:9,noV:12},
-    4:{withV:12,noV:16},
-    5:{withV:15,noV:20},
-    6:{withV:18,noV:24},
-    7:{withV:20,noV:26.5},
-    8:{withV:22.5,noV:29.5},
-    9:{withV:25,noV:32.5},
-    10:{withV:27.5,noV:35.5},
-    11:{withV:30,noV:38.5},
-    12:{withV:32.5,noV:41.5}
+    3:{withV:9,noV:12}, 4:{withV:12,noV:16}, 5:{withV:15,noV:20},
+    6:{withV:18,noV:24}, 7:{withV:21,noV:28}, 8:{withV:24,noV:32},
+    9:{withV:27,noV:36}, 10:{withV:30,noV:40}, 11:{withV:33,noV:44}, 12:{withV:35,noV:45}
   };
   const smallRates={3:{withV:20,noV:24},4:{withV:25,noV:30},5:{withV:30,noV:35}};
   let small=false, rates=mainRates;
@@ -111,7 +104,7 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
     resetCalc();
   }
   const money = n => n.toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' ₽';
-  function round100(val){const cents=Math.round(val*100);const hundreds=Math.floor(cents/10000);return (hundreds+(cents%10000>5000?1:0))*100;}
+  function round100(val){const remainder=val%100;return remainder>=50?val+(100-remainder):val-remainder;}
   function standardVznos(cost){return Math.round(cost*25)/100;}
   function setMode(status){
     withVznos=status;
