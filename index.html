@@ -38,6 +38,12 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
 .small-terms .calc-caption{background:#e5f5ec;color:#157347;border:1px solid #baddc8}
 #nominalRateRow[hidden]{display:none!important}
 noscript{display:block;color:#a52c21;font-size:13px;padding:8px 16px;font-weight:600}
+
+.photo-preview[hidden]{display:none!important}.photo-preview{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009}
+.photo-panel{width:min(100%,460px);max-height:92dvh;background:#fff;border-radius:16px;padding:12px;overflow:auto;box-shadow:0 12px 40px #0003}
+.photo-panel img{display:block;width:100%;max-height:65dvh;object-fit:contain;background:#fff}
+.photo-panel .actions{margin-top:12px}
+.photo-close{display:block;margin:0 0 8px auto;border:0;border-radius:8px;background:#edf2f8;color:#163b78;font-size:16px;padding:8px 12px;cursor:pointer}
 </style></head>
 <body>
 <main class="app">
@@ -78,13 +84,23 @@ noscript{display:block;color:#a52c21;font-size:13px;padding:8px 16px;font-weight
       </div>
     </section>
     <div class="actions">
-      <button type="button" class="action copy" onclick="copyResult()">Все варианты</button>
+      <button type="button" class="action copy" onclick="copyResult()">Все варианты · фото</button>
       <button type="button" class="action share" onclick="shareResult()">WhatsApp</button>
     </div>
   <button class="reset" type="button" onclick="resetCalc()">Сбросить расчёт</button>
   </section>
   <footer class="foot">Расчёт носит информационный характер</footer>
 </main>
+<div id="photoPreview" class="photo-preview" hidden role="dialog" aria-modal="true" aria-label="Фото всех вариантов">
+  <div class="photo-panel">
+    <button class="photo-close" type="button" onclick="closePhoto()">Закрыть ×</button>
+    <img id="photoImage" alt="Таблица всех вариантов рассрочки">
+    <div class="actions">
+      <button type="button" class="action copy" onclick="sharePhoto()">Отправить фото</button>
+      <button type="button" class="action share" onclick="savePhoto()">Сохранить фото</button>
+    </div>
+  </div>
+</div>
 <script>
   let withVznos = true;
   let lastCalcData = {};
@@ -183,34 +199,6 @@ noscript{display:block;color:#a52c21;font-size:13px;padding:8px 16px;font-weight
     text+='\nИтоговая стоимость: '+lastCalcData.totalStr;
     return text;
   }
-  function getAllResultsText(){
-    const cost=Math.round(Math.max(Number(document.getElementById('costPrice').value)||0,0)*100)/100;
-    if(!validCost(cost))return '';
-    const deposit=withVznos?Math.round(Math.min(cost,Math.max(Number(document.getElementById('vznos').value)||0,0))*100)/100:standardVznos(cost);
-    const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
-    const lines=['*DARUL FINANCE*','','Стоимость товара: '+money(cost)];
-    for(const [mode,vznos] of [["СО ВЗНОСОМ",deposit],["БЕЗ ВЗНОСА",0]]){
-      const share=vznos/cost;
-      const rows=[['Срок','Платёж/мес.','Итого']];
-      for(let months=3;months<=(small?5:12);months++){
-        const tariff=ratesFor(cost)[months];
-        const rate=share<=0.25?tariff.noV-(tariff.noV-tariff.withV)*share/0.25:tariff.withV*(1-share)/0.75;
-        const monthly=paymentRound(Math.max(cost*(1+rate/100)-vznos,0)/months);
-        const total=Math.round((vznos+monthly*months)*100)/100;
-        rows.push([months+' мес.',fmt(monthly),fmt(total)]);
-      }
-      const widths=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));
-      lines.push('', '*'+mode+'*'+(mode==='СО ВЗНОСОМ'?' — '+money(vznos):''), '```'+rows.map(r=>r[0].padEnd(widths[0])+'  '+r[1].padStart(widths[1])+'  '+r[2].padStart(widths[2])).join('\n')+'```');
-    }
-    lines.push('', 'Все суммы указаны в рублях.','Выберите удобный для вас срок рассрочки.');
-    return lines.join('\n');
-  }
-  function sendAllResults(){
-    calculate();
-    const cost=Number(document.getElementById("costPrice").value)||0;
-    if(!validCost(cost)){alert(small?"Введите сумму от 5 000 до 20 000 ₽.":"Введите стоимость товара.");return;}
-    openWhatsApp(getAllResultsText());
-  }
   function openWhatsApp(text){
     if(!text){alert('Введите стоимость товара.');return;}
     window.location.href='https://wa.me/?text='+encodeURIComponent(text);
@@ -245,14 +233,35 @@ noscript{display:block;color:#a52c21;font-size:13px;padding:8px 16px;font-weight
     }
     draw('Выберите удобный срок рассрочки',540,canvas.height-40,30,'#53647b',false,'center');
     const name=withVznos?'DARUL_FINANCE_со_взносом.png':'DARUL_FINANCE_без_взноса.png';
-    canvas.toBlob(async blob=>{
-      if(!blob){alert('Не удалось создать изображение.');return;}
-      const file=typeof File==='function'?new File([blob],name,{type:'image/png'}):null;
-      if(file&&navigator.canShare && navigator.canShare({files:[file]})){
-        try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}
-      }
-      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);alert('Картинка сохранена. Прикрепите её в WhatsApp.');
-    },'image/png');
+    // PNG is made synchronously inside the actual tap: iOS file share retains user activation.
+    try{
+      const data=canvas.toDataURL('image/png');
+      const raw=atob(data.split(',')[1]);
+      const bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+      photoData={data,name,file:typeof File==='function'?new File([bytes],name,{type:'image/png'}):null};
+      document.getElementById('photoImage').src=data;
+      document.getElementById('photoPreview').hidden=false;
+      sharePhoto();
+    }catch(error){alert('Не удалось создать фото. Попробуйте ещё раз.');}
+  }
+  let photoData=null;
+  function closePhoto(){document.getElementById('photoPreview').hidden=true;}
+  function sharePhoto(){
+    if(!photoData)return;
+    const file=photoData.file;
+    if(file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file]}).then(closePhoto).catch(error=>{
+        if(error.name!=='AbortError')alert('Не удалось открыть отправку. Сохраните фото и прикрепите его в WhatsApp.');
+      });
+    }else{
+      // Keep the actual photo on screen for saving or long-press sharing. Never fall back to text.
+      document.getElementById('photoPreview').hidden=false;
+    }
+  }
+  function savePhoto(){
+    if(!photoData)return;
+    const a=document.createElement('a');a.href=photoData.data;a.download=photoData.name;
+    document.body.appendChild(a);a.click();a.remove();
   }
   function shareResult(){
     calculate();
