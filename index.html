@@ -73,7 +73,7 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
       </div>
     </section>
     <div class="actions">
-      <button type="button" class="action copy" onclick="copyResult()">Все варианты</button>
+      <button type="button" class="action copy" onclick="sendAllResults()">Все варианты</button>
       <button type="button" class="action share" onclick="shareResult()">WhatsApp</button>
     </div>
   <button class="reset" type="button" onclick="resetCalc()">Сбросить расчёт</button>
@@ -173,7 +173,7 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
     if(!cost)return '';
     const deposit=withVznos?Math.round(Math.min(cost,Math.max(Number(document.getElementById('vznos').value)||0,0))*100)/100:standardVznos(cost);
     const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
-    const lines=['*DARUL FINANCE*','Рассрочка по нормам Ислама','','Стоимость товара: '+money(cost)];
+    const lines=['*DARUL FINANCE*','','Стоимость товара: '+money(cost)];
     for(const [mode,vznos] of [["СО ВЗНОСОМ",deposit],["БЕЗ ВЗНОСА",0]]){
       const share=vznos/cost;
       const rows=[['Срок','Платёж/мес.','Итого']];
@@ -189,6 +189,11 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
     }
     lines.push('', 'Все суммы указаны в рублях.','Выберите удобный для вас срок рассрочки.');
     return lines.join('\n');
+  }
+  function sendAllResults(){
+    const cost=Number(document.getElementById("costPrice").value)||0;
+    if(!validCost(cost)){alert(small?"Введите сумму от 5 000 до 30 000 ₽.":"Введите стоимость товара.");return;}
+    openWhatsApp(getAllResultsText());
   }
   function openWhatsApp(text){
     if(!text){alert('Введите стоимость товара.');return;}
@@ -207,7 +212,7 @@ body.small-calc{--navy:#187347;--ink:#163c2b;--muted:#416b54;background:#eaf6ef}
     const logo=document.querySelector('.logo');
     try{if(!logo.complete || !logo.naturalWidth) await logo.decode();}catch(e){}
     if(logo.naturalWidth){const h=84,w=h*logo.naturalWidth/logo.naturalHeight;ctx.drawImage(logo,(1080-w)/2,20,w,h);}else{draw('DARUL FINANCE',540,80,56,'#163b78',true,'center');}
-    draw('Рассрочка по нормам Ислама',540,125,32,'#53647b',false,'center');
+    draw(540,125,32,'#53647b',false,'center');
     draw('Стоимость товара: '+money(cost),540,190,40,'#14243d',true,'center');
     ctx.fillStyle=color;ctx.fillRect(40,220,1000,90);
     draw(withVznos?'СО ВЗНОСОМ':'БЕЗ ВЗНОСА',65,257,32,'#fff',true);
